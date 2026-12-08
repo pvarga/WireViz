@@ -2,6 +2,7 @@
 
 from dataclasses import InitVar, dataclass, field
 from enum import Enum, auto
+from math import isfinite
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Union
 
@@ -163,8 +164,25 @@ class Connector:
     loops: List[List[Pin]] = field(default_factory=list)
     ignore_in_bom: bool = False
     additional_components: List[AdditionalComponent] = field(default_factory=list)
+    position: Optional[Dict[str, float]] = None
 
     def __post_init__(self) -> None:
+        if self.position is not None:
+            if not isinstance(self.position, dict) or set(self.position) != {"x", "y"}:
+                raise ValueError(
+                    f'Position for connector "{self.name}" must contain x and y values'
+                )
+            for axis, value in self.position.items():
+                if (
+                    isinstance(value, bool)
+                    or not isinstance(value, (int, float))
+                    or not isfinite(value)
+                    or not 0 <= value <= 100
+                ):
+                    raise ValueError(
+                        f'Position {axis} for connector "{self.name}" must be a number from 0 to 100'
+                    )
+
         if isinstance(self.image, dict):
             self.image = Image(**self.image)
 

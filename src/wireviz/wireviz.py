@@ -93,6 +93,15 @@ def parse(
         raise TypeError(
             f"Expected a dict as top-level YAML input, but got: {type(yaml_data)}"
         )
+    positions = yaml_data.get("positions", {})
+    if not isinstance(positions, dict):
+        raise TypeError(
+            "Expected 'positions' to be a mapping of connector names to x/y values"
+        )
+    for designator in positions:
+        if not isinstance(designator, str):
+            raise TypeError("Connector names in 'positions' must be strings")
+
     if output_formats:
         # need to write data to file, determine output directory and filename
         output_dir = _get_output_dir(yaml_file, output_dir)
@@ -288,9 +297,19 @@ def parse(
                 elif template in template_connectors.keys():
                     # generate new connector instance from template
                     check_type(designator, template, "connector")
-                    harness.add_connector(
-                        name=designator, **template_connectors[template]
-                    )
+                    connector_attribs = dict(template_connectors[template])
+                    if designator in positions:
+                        connector_position = positions[designator]
+                        if (
+                            isinstance(connector_position, dict)
+                            and True in connector_position
+                            and "y" not in connector_position
+                        ):
+                            # PyYAML's YAML 1.1 resolver reads an unquoted "y" key as True.
+                            connector_position = dict(connector_position)
+                            connector_position["y"] = connector_position.pop(True)
+                        connector_attribs["position"] = connector_position
+                    harness.add_connector(name=designator, **connector_attribs)
 
                 elif designator in harness.cables:  # existing cable instance
                     check_type(designator, template, "cable/arrow")
@@ -361,6 +380,11 @@ def parse(
                     elif "=" in designator and index_entry == 0:
                         # mate two connectors as a whole
                         harness.add_mate_component(from_name, to_name, designator)
+
+    unknown_positions = set(positions) - set(harness.connectors)
+    if unknown_positions:
+        names = ", ".join(sorted(unknown_positions))
+        raise ValueError(f"Unknown connector(s) in 'positions': {names}")
 
     # warn about unused templates
 
