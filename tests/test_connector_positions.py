@@ -17,6 +17,20 @@ class ConnectorPositionTests(unittest.TestCase):
             data["positions"] = positions
         return parse(data, return_types="harness")
 
+    def graph_layout(self, graph):
+        plain = graph.pipe(format="plain").decode("utf-8")
+        dimensions = None
+        nodes = {}
+        for line in plain.splitlines():
+            fields = line.split()
+            if not fields:
+                continue
+            if fields[0] == "graph":
+                dimensions = (float(fields[2]), float(fields[3]))
+            elif fields[0] == "node":
+                nodes[fields[1]] = (float(fields[2]), float(fields[3]))
+        return dimensions, nodes
+
     def test_positions_select_neato_and_fix_centers(self):
         harness = self.harness({"X1": {"x": 20, "y": 35}, "X2": {"x": 80, "y": 65}})
 
@@ -24,36 +38,44 @@ class ConnectorPositionTests(unittest.TestCase):
 
         self.assertEqual(graph.engine, "neato")
         self.assertIn("layout=neato", graph.source)
-        self.assertIn('pos="4.0,13.0!"', graph.source)
-        self.assertIn('pos="16.0,7.0!"', graph.source)
+        self.assertIn("start=random", graph.source)
         self.assertIn("__wireviz_position_canvas_top_left_0", graph.source)
 
     def test_graphviz_render_preserves_normalized_positions(self):
-        graph = self.harness(
-            {"X1": {"x": 20, "y": 35}, "X2": {"x": 80, "y": 65}}
-        ).create_graph()
-        plain = graph.pipe(format="plain").decode("utf-8")
-        nodes = {}
-        for line in plain.splitlines():
-            fields = line.split()
-            if fields and fields[0] == "node":
-                nodes[fields[1]] = (float(fields[2]), float(fields[3]))
+        auto_dimensions, auto_nodes = self.graph_layout(self.harness().create_graph())
+        graph = self.harness({"X1": {"x": 20, "y": 35}}).create_graph()
+        _, nodes = self.graph_layout(graph)
 
         anchor = nodes["__wireviz_position_canvas_top_left_0"]
         bottom_right = nodes["__wireviz_position_canvas_bottom_right_0"]
-        self.assertAlmostEqual(bottom_right[0] - anchor[0], 20.0, places=2)
-        self.assertAlmostEqual(anchor[1] - bottom_right[1], 20.0, places=2)
-        self.assertAlmostEqual(nodes["X1"][0] - anchor[0], 4.0, places=2)
-        self.assertAlmostEqual(nodes["X1"][1] - anchor[1], -7.0, places=2)
+        self.assertAlmostEqual(
+            bottom_right[0] - anchor[0], auto_dimensions[0], places=2
+        )
+        self.assertAlmostEqual(
+            anchor[1] - bottom_right[1], auto_dimensions[1], places=2
+        )
+        self.assertAlmostEqual(
+            nodes["X1"][0] - anchor[0], auto_dimensions[0] * 0.2, places=2
+        )
+        self.assertAlmostEqual(
+            anchor[1] - nodes["X1"][1], auto_dimensions[1] * 0.35, places=2
+        )
+        for name in ("X2", "W1"):
+            for actual, expected in zip(nodes[name], auto_nodes[name]):
+                self.assertAlmostEqual(actual, expected, delta=0.01)
 
         svg = graph.pipe(format="svg").decode("utf-8")
         self.assertIn("<title>__wireviz_position_canvas_top_left_0</title>", svg)
 
-    def test_unpositioned_connectors_remain_automatic(self):
+    def test_unpositioned_connectors_keep_auto_positions(self):
+        _, auto_nodes = self.graph_layout(self.harness().create_graph())
         graph = self.harness({"X1": {"x": 20, "y": 35}}).create_graph()
+        _, nodes = self.graph_layout(graph)
 
         self.assertEqual(graph.engine, "neato")
-        self.assertEqual(graph.source.count("pos="), 3)
+        for name in ("X2", "W1"):
+            for actual, expected in zip(nodes[name], auto_nodes[name]):
+                self.assertAlmostEqual(actual, expected, delta=0.01)
         self.assertIn("\tX1 [label=", graph.source)
         self.assertIn("\tX2 [label=", graph.source)
 

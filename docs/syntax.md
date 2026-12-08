@@ -47,11 +47,10 @@ tweak:  # optional tweaking of .gv output
 ```
 
 Connector positions specify the center of each connector on a normalized 0-100
-canvas. The normalized canvas maps to an expanded 20-by-20-inch layout plane to
-give connectors more room. When this section is present, WireViz uses Graphviz's
-`neato` layout engine and keeps the specified connector centers fixed; cables
-and connectors without positions are laid out automatically. Without
-`positions`, the default layout is unchanged.
+canvas mapped to the bounds of the default automatic layout. When this section
+is present, WireViz preserves the automatic positions of unpositioned
+connectors and cables, moves only the specified connectors, and lets Graphviz
+reroute the connections. Without `positions`, the default layout is unchanged.
 
 ## Connector attributes
 
