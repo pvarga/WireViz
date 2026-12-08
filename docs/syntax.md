@@ -50,8 +50,8 @@ Connector positions specify the center of each connector on a normalized 0-100
 canvas mapped to the bounds of the default automatic layout. When this section
 is present, WireViz preserves the automatic positions of unpositioned
 connectors, moves connected cable labels toward their moved endpoints, and lets
-Graphviz reroute the connections with splines. Without `positions`, the default
-layout is unchanged.
+Graphviz reroute wires with splines attached to the sides facing their
+neighbors. Without `positions`, the default layout is unchanged.
 
 ## Connector attributes
 

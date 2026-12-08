@@ -83,6 +83,20 @@ class ConnectorPositionTests(unittest.TestCase):
         for actual, expected in zip(cable_delta, connector_delta):
             self.assertAlmostEqual(actual, expected / 2, delta=0.01)
 
+    def test_connections_follow_horizontal_connector_reordering(self):
+        graph = self.harness(
+            {"X1": {"x": 80, "y": 50}, "X2": {"x": 20, "y": 50}}
+        ).create_graph()
+        source = graph.source
+
+        self.assertIn("X1:p1l:w -- W1:w1:e", source)
+        self.assertIn("W1:w1:w -- X2:p1r:e", source)
+        graph.pipe(format="plain")
+        cable_start = source.index("\tW1 [")
+        cable_end = source.index("]\n", cable_start)
+        cable_label = source[cable_start:cable_end]
+        self.assertLess(cable_label.index("X2:1"), cable_label.index("X1:1"))
+
     def test_unpositioned_connectors_keep_auto_positions(self):
         _, auto_nodes = self.graph_layout(self.harness().create_graph())
         graph = self.harness({"X1": {"x": 20, "y": 35}}).create_graph()
