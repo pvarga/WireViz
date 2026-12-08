@@ -24,8 +24,8 @@ class ConnectorPositionTests(unittest.TestCase):
 
         self.assertEqual(graph.engine, "neato")
         self.assertIn("layout=neato", graph.source)
-        self.assertIn('pos="2.0,6.5!"', graph.source)
-        self.assertIn('pos="8.0,3.5!"', graph.source)
+        self.assertIn('pos="4.0,13.0!"', graph.source)
+        self.assertIn('pos="16.0,7.0!"', graph.source)
         self.assertIn("__wireviz_position_canvas_top_left_0", graph.source)
 
     def test_graphviz_render_preserves_normalized_positions(self):
@@ -40,8 +40,11 @@ class ConnectorPositionTests(unittest.TestCase):
                 nodes[fields[1]] = (float(fields[2]), float(fields[3]))
 
         anchor = nodes["__wireviz_position_canvas_top_left_0"]
-        self.assertAlmostEqual(nodes["X1"][0] - anchor[0], 2.0, places=2)
-        self.assertAlmostEqual(nodes["X1"][1] - anchor[1], -3.5, places=2)
+        bottom_right = nodes["__wireviz_position_canvas_bottom_right_0"]
+        self.assertAlmostEqual(bottom_right[0] - anchor[0], 20.0, places=2)
+        self.assertAlmostEqual(anchor[1] - bottom_right[1], 20.0, places=2)
+        self.assertAlmostEqual(nodes["X1"][0] - anchor[0], 4.0, places=2)
+        self.assertAlmostEqual(nodes["X1"][1] - anchor[1], -7.0, places=2)
 
         svg = graph.pipe(format="svg").decode("utf-8")
         self.assertIn("<title>__wireviz_position_canvas_top_left_0</title>", svg)

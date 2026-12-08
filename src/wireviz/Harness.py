@@ -57,6 +57,8 @@ OLD_CONNECTOR_ATTR = {
     "autogenerate": "is replaced with new syntax in v0.4",
 }
 
+CONNECTOR_POSITION_CANVAS_SIZE = 20
+
 
 def check_old(node: str, old_attr: dict, args: dict) -> None:
     """Raise exception for any outdated attributes in args."""
@@ -207,7 +209,7 @@ class Harness:
                 color="transparent",
                 fillcolor="transparent",
                 fontcolor="transparent",
-                pos="0,10!",
+                pos=f"0,{CONNECTOR_POSITION_CANVAS_SIZE}!",
                 pin="true",
             )
             dot.node(
@@ -219,7 +221,7 @@ class Harness:
                 color="transparent",
                 fillcolor="transparent",
                 fontcolor="transparent",
-                pos="10,0!",
+                pos=f"{CONNECTOR_POSITION_CANVAS_SIZE},0!",
                 pin="true",
             )
 
@@ -306,8 +308,9 @@ class Harness:
                 "fillcolor": translate_color(self.options.bgcolor_connector, "HEX"),
             }
             if connector.position is not None:
-                x = connector.position["x"] / 10
-                y = (100 - connector.position["y"]) / 10
+                scale = CONNECTOR_POSITION_CANVAS_SIZE / 100
+                x = connector.position["x"] * scale
+                y = (100 - connector.position["y"]) * scale
                 node_attrs["pos"] = f"{x},{y}!"
                 node_attrs["pin"] = "true"
             dot.node(connector.name, **node_attrs)
