@@ -49,6 +49,14 @@ class ConnectorPositionTests(unittest.TestCase):
         svg = graph.pipe(format="svg").decode("utf-8")
         self.assertIn("<title>__wireviz_position_canvas_top_left_0</title>", svg)
 
+    def test_unpositioned_connectors_remain_automatic(self):
+        graph = self.harness({"X1": {"x": 20, "y": 35}}).create_graph()
+
+        self.assertEqual(graph.engine, "neato")
+        self.assertEqual(graph.source.count("pos="), 3)
+        self.assertIn("\tX1 [label=", graph.source)
+        self.assertIn("\tX2 [label=", graph.source)
+
     def test_default_layout_remains_dot(self):
         self.assertEqual(self.harness().create_graph().engine, "dot")
 
