@@ -60,12 +60,28 @@ class ConnectorPositionTests(unittest.TestCase):
         self.assertAlmostEqual(
             anchor[1] - nodes["X1"][1], auto_dimensions[1] * 0.35, places=2
         )
-        for name in ("X2", "W1"):
-            for actual, expected in zip(nodes[name], auto_nodes[name]):
-                self.assertAlmostEqual(actual, expected, delta=0.01)
+        for actual, expected in zip(nodes["X2"], auto_nodes["X2"]):
+            self.assertAlmostEqual(actual, expected, delta=0.01)
 
         svg = graph.pipe(format="svg").decode("utf-8")
         self.assertIn("<title>__wireviz_position_canvas_top_left_0</title>", svg)
+        self.assertIn("splines=true", graph.source)
+        self.assertRegex(svg, r'<path[^>]+d="[^"]*C')
+
+    def test_connected_cable_follows_moved_connector(self):
+        auto_dimensions, auto_nodes = self.graph_layout(self.harness().create_graph())
+        graph = self.harness({"X1": {"x": 20, "y": 35}}).create_graph()
+        _, nodes = self.graph_layout(graph)
+
+        target = (auto_dimensions[0] * 0.2, auto_dimensions[1] * 0.65)
+        connector_delta = tuple(target[i] - auto_nodes["X1"][i] for i in range(2))
+        cable_delta = tuple(
+            (nodes["W1"][i] - nodes["X2"][i])
+            - (auto_nodes["W1"][i] - auto_nodes["X2"][i])
+            for i in range(2)
+        )
+        for actual, expected in zip(cable_delta, connector_delta):
+            self.assertAlmostEqual(actual, expected / 2, delta=0.01)
 
     def test_unpositioned_connectors_keep_auto_positions(self):
         _, auto_nodes = self.graph_layout(self.harness().create_graph())
@@ -73,9 +89,8 @@ class ConnectorPositionTests(unittest.TestCase):
         _, nodes = self.graph_layout(graph)
 
         self.assertEqual(graph.engine, "neato")
-        for name in ("X2", "W1"):
-            for actual, expected in zip(nodes[name], auto_nodes[name]):
-                self.assertAlmostEqual(actual, expected, delta=0.01)
+        for actual, expected in zip(nodes["X2"], auto_nodes["X2"]):
+            self.assertAlmostEqual(actual, expected, delta=0.01)
         self.assertIn("\tX1 [label=", graph.source)
         self.assertIn("\tX2 [label=", graph.source)
 
